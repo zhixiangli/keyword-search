@@ -9,6 +9,13 @@ import java.util.Queue;
 /**
  * Dense-table Aho-Corasick automaton compiled into a deterministic finite automaton (DFA).
  *
+ * <p>Classical Aho-Corasick uses three functions: <em>goto</em> (trie edges), <em>fail</em>
+ * (longest proper suffix present in the trie), and <em>output</em> (matched keywords). This class
+ * compiles goto and fail into a single dense {@code TrieNode[characterRange]} transition table per
+ * state and folds output into a boolean {@code isEnd} flag, so scanning runs in one array lookup
+ * per {@code char} with no failure-link loop. That trades memory for simplicity: a sparse
+ * {@code Map<Character, TrieNode>} is better for large Unicode or CJK alphabets.
+ *
  * <p>Lifecycle: {@link #init()}, then {@link #add(CharSequence)} / {@link #add(CharSequence[])},
  * then {@link #build()}, then {@link #contains(CharSequence)}. Once {@link #build()} finishes, the
  * compiled DFA is immutable and safely published via a {@code volatile} field for concurrent
@@ -100,6 +107,7 @@ public class AhoCorasickAutomaton {
             }
         }
         TrieNode current = root;
+        // Phase 1 (goto): follow or allocate trie edges; root acts as the "absent edge" sentinel.
         for (int i = 0; i < charSequence.length(); ++i) {
             final int codeUnit = charSequence.charAt(i);
             if (current.next[codeUnit] == root) {
@@ -107,6 +115,7 @@ public class AhoCorasickAutomaton {
             }
             current = current.next[codeUnit];
         }
+        // Phase 1 (output): mark the terminal state for this keyword.
         current.isEnd = true;
     }
 
@@ -124,6 +133,9 @@ public class AhoCorasickAutomaton {
         if (builtRoot != null) {
             return;
         }
+        // BFS visits states in non-decreasing depth order. Because current.fail is always strictly
+        // shallower than current (for current != start), current.fail.next[] is already a complete
+        // DFA row by the time we pop current, so no while-loop over fail pointers is needed here.
         final Queue<TrieNode> queue = new ArrayDeque<>();
         queue.add(start);
         while (!queue.isEmpty()) {
@@ -132,18 +144,22 @@ public class AhoCorasickAutomaton {
                 final TrieNode child = current.next[i];
                 if (child != start) {
                     queue.add(child);
+                    // Depth-1 nodes already keep fail == start (assigned at allocation). Evaluating
+                    // start.fail.next[i] here would point child.fail back to child itself.
                     if (current != start) {
-                        // Direct child to the longest proper suffix present in the trie.
+                        // Phase 2 (fail): point child to the longest proper suffix in the trie.
                         child.fail = current.fail.next[i];
-                        // Fold suffix-match flags so contains() never has to walk fail links.
+                        // Phase 3 (output): fold suffix matches so contains() checks one boolean.
                         child.isEnd = child.isEnd || child.fail.isEnd;
                     }
                 } else {
-                    // Replace missing trie edges with the precomputed fallback transition.
+                    // Phase 2 (DFA completion): prefill missing goto edge with the fallback state.
+                    // For start, start.fail == start, so absent root edges remain self-loops.
                     current.next[i] = current.fail.next[i];
                 }
             }
         }
+        // Volatile write safely publishes the now-immutable DFA to concurrent contains() callers.
         builtRoot = start;
     }
 
