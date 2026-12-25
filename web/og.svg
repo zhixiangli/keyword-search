@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="Aho-Corasick Trie Stepper — keyword-search">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111c33"/>
+    </linearGradient>
+    <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.2" fill="#23324d"/>
+    </pattern>
+    <marker id="m-goto" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="m-active" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="m-fail-muted" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="m-fail" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#bg-grad)"/>
+  <rect x="650" y="48" width="566" height="544" rx="22" fill="#0f172a" stroke="#243247" stroke-width="2"/>
+  <rect x="650" y="48" width="566" height="544" rx="22" fill="url(#dot-grid)"/>
+
+  <!-- Left copy block -->
+  <g font-family="DejaVu Sans, Arial, sans-serif">
+    <rect x="76" y="102" width="290" height="36" rx="18" fill="#172554" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="221" y="120" dy="0.35em" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="16" font-weight="bold" fill="#bfdbfe">zhixiangli / keyword-search</text>
+
+    <text x="76" y="216" font-size="58" font-weight="bold" fill="#f8fafc">Aho-Corasick</text>
+    <text x="76" y="282" font-size="58" font-weight="bold" fill="#60a5fa">Trie Stepper</text>
+
+    <text x="76" y="346" font-size="23" fill="#cbd5e1">Step through goto transitions,</text>
+    <text x="76" y="378" font-size="23" fill="#cbd5e1">failure-link jumps, and emitted matches</text>
+    <text x="76" y="410" font-size="23" fill="#cbd5e1">directly in the browser.</text>
+
+    <!-- Tape preview pill -->
+    <g transform="translate(76, 456)" font-family="DejaVu Sans Mono, monospace">
+      <rect x="0" y="0" width="44" height="44" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+      <text x="22" y="22" dy="0.35em" text-anchor="middle" font-size="20" font-weight="bold" fill="#94a3b8">u</text>
+
+      <rect x="52" y="0" width="44" height="44" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+      <text x="74" y="22" dy="0.35em" text-anchor="middle" font-size="20" font-weight="bold" fill="#a7f3d0">s</text>
+
+      <rect x="104" y="0" width="44" height="44" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+      <text x="126" y="22" dy="0.35em" text-anchor="middle" font-size="20" font-weight="bold" fill="#a7f3d0">h</text>
+
+      <rect x="156" y="0" width="44" height="44" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+      <text x="178" y="22" dy="0.35em" text-anchor="middle" font-size="20" font-weight="bold" fill="#a7f3d0">e</text>
+
+      <rect x="208" y="0" width="44" height="44" rx="8" fill="#451a03" stroke="#fbbf24" stroke-width="2.5"/>
+      <text x="230" y="22" dy="0.35em" text-anchor="middle" font-size="20" font-weight="bold" fill="#fde68a">r</text>
+
+      <rect x="260" y="0" width="44" height="44" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+      <text x="282" y="22" dy="0.35em" text-anchor="middle" font-size="20" font-weight="bold" fill="#e2e8f0">s</text>
+
+      <text x="326" y="22" dy="0.35em" font-size="16" fill="#fbbf24">fail(q5) → q2</text>
+    </g>
+
+    <!-- Bottom metadata badges -->
+    <g transform="translate(76, 536)" font-size="15" font-weight="bold">
+      <rect x="0" y="0" width="184" height="34" rx="8" fill="#1e293b" stroke="#334155"/>
+      <text x="92" y="17" dy="0.35em" text-anchor="middle" fill="#e2e8f0">Zero Dependencies</text>
+
+      <rect x="196" y="0" width="164" height="34" rx="8" fill="#1e293b" stroke="#334155"/>
+      <text x="278" y="17" dy="0.35em" text-anchor="middle" fill="#e2e8f0">Java 11+ &amp; Web</text>
+
+      <rect x="372" y="0" width="124" height="34" rx="8" fill="#1e293b" stroke="#334155"/>
+      <text x="434" y="17" dy="0.35em" text-anchor="middle" fill="#e2e8f0">Apache-2.0</text>
+    </g>
+  </g>
+
+  <!-- Right panel caption -->
+  <text x="684" y="88" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#94a3b8">keywords: { he, she, hers, his }</text>
+
+  <!-- Trie diagram (exact states for he, she, hers, his) -->
+  <!-- Subtle non-root failure links -->
+  <path d="M 1039 322 Q 960 250 874 244" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="7 5" opacity="0.55" marker-end="url(#m-fail-muted)"/>
+  <path d="M 932 508 Q 1126 484 1084 268" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="7 5" opacity="0.4" marker-end="url(#m-fail-muted)"/>
+
+  <!-- Highlighted active failure-link jump: q5 (she) -> q2 (he) -->
+  <path d="M 1038 421 Q 992 356 939 343" fill="none" stroke="#fbbf24" stroke-width="4.2" stroke-dasharray="9 6" marker-end="url(#m-fail)"/>
+
+  <!-- Regular goto edges -->
+  <g stroke="#64748b" stroke-width="2.6" fill="none" marker-end="url(#m-goto)">
+    <line x1="920" y1="164" x2="866" y2="216"/>
+    <line x1="827" y1="260" x2="788" y2="312"/>
+    <line x1="862" y1="261" x2="893" y2="311"/>
+    <line x1="770" y1="364" x2="770" y2="404"/>
+    <line x1="910" y1="364" x2="910" y2="404"/>
+    <line x1="910" y1="462" x2="910" y2="494"/>
+  </g>
+
+  <!-- Active goto path: q0 -> q3 -> q4 -> q5 -->
+  <g stroke="#60a5fa" stroke-width="3.8" fill="none" marker-end="url(#m-active)">
+    <line x1="962" y1="161" x2="1042" y2="220"/>
+    <line x1="1065" y1="266" x2="1065" y2="306"/>
+    <line x1="1065" y1="364" x2="1065" y2="404"/>
+  </g>
+
+  <!-- Goto edge label pills -->
+  <g font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="middle">
+    <rect x="881" y="177" width="22" height="22" rx="6" fill="#0f172a" stroke="#475569"/><text x="892" y="188" dy="0.35em" fill="#e2e8f0">h</text>
+    <rect x="992" y="177" width="22" height="22" rx="6" fill="#172554" stroke="#60a5fa"/><text x="1003" y="188" dy="0.35em" fill="#bfdbfe">s</text>
+    <rect x="795" y="274" width="22" height="22" rx="6" fill="#0f172a" stroke="#475569"/><text x="806" y="285" dy="0.35em" fill="#e2e8f0">i</text>
+    <rect x="868" y="274" width="22" height="22" rx="6" fill="#0f172a" stroke="#475569"/><text x="879" y="285" dy="0.35em" fill="#e2e8f0">e</text>
+    <rect x="1054" y="274" width="22" height="22" rx="6" fill="#172554" stroke="#60a5fa"/><text x="1065" y="285" dy="0.35em" fill="#bfdbfe">h</text>
+    <rect x="759" y="373" width="22" height="22" rx="6" fill="#0f172a" stroke="#475569"/><text x="770" y="384" dy="0.35em" fill="#e2e8f0">s</text>
+    <rect x="899" y="373" width="22" height="22" rx="6" fill="#0f172a" stroke="#475569"/><text x="910" y="384" dy="0.35em" fill="#e2e8f0">r</text>
+    <rect x="1054" y="373" width="22" height="22" rx="6" fill="#172554" stroke="#60a5fa"/><text x="1065" y="384" dy="0.35em" fill="#bfdbfe">e</text>
+    <rect x="899" y="467" width="22" height="22" rx="6" fill="#0f172a" stroke="#475569"/><text x="910" y="478" dy="0.35em" fill="#e2e8f0">s</text>
+  </g>
+
+  <!-- Nodes -->
+  <g font-family="DejaVu Sans Mono, monospace" text-anchor="middle">
+    <!-- q0 -->
+    <circle cx="940" cy="145" r="24" fill="#111827" stroke="#60a5fa" stroke-width="3"/>
+    <text x="940" y="145" dy="0.35em" font-size="16" font-weight="bold" fill="#f8fafc">q0</text>
+    <text x="940" y="109" font-size="13" fill="#94a3b8">ε</text>
+
+    <!-- q1 (h) -->
+    <circle cx="845" cy="238" r="23" fill="#111827" stroke="#94a3b8" stroke-width="2.4"/>
+    <text x="845" y="238" dy="0.35em" font-size="15" font-weight="bold" fill="#f8fafc">q1</text>
+
+    <!-- q3 (s) -->
+    <circle cx="1065" cy="238" r="23" fill="#172554" stroke="#60a5fa" stroke-width="2.8"/>
+    <text x="1065" y="238" dy="0.35em" font-size="15" font-weight="bold" fill="#f8fafc">q3</text>
+
+    <!-- q8 (hi) -->
+    <circle cx="770" cy="336" r="23" fill="#111827" stroke="#94a3b8" stroke-width="2.4"/>
+    <text x="770" y="336" dy="0.35em" font-size="15" font-weight="bold" fill="#f8fafc">q8</text>
+
+    <!-- q2 (he, accepting, fail target) -->
+    <circle cx="910" cy="336" r="29" fill="none" stroke="#fbbf24" stroke-width="4" opacity="0.35"/>
+    <circle cx="910" cy="336" r="23" fill="#451a03" stroke="#fbbf24" stroke-width="3"/>
+    <circle cx="910" cy="336" r="18" fill="none" stroke="#34d399" stroke-width="1.8"/>
+    <text x="910" y="336" dy="0.35em" font-size="15" font-weight="bold" fill="#fde68a">q2</text>
+
+    <!-- q4 (sh) -->
+    <circle cx="1065" cy="336" r="23" fill="#172554" stroke="#60a5fa" stroke-width="2.8"/>
+    <text x="1065" y="336" dy="0.35em" font-size="15" font-weight="bold" fill="#f8fafc">q4</text>
+
+    <!-- q9 (his, accepting) -->
+    <circle cx="770" cy="434" r="23" fill="#052e23" stroke="#34d399" stroke-width="2.6"/>
+    <circle cx="770" cy="434" r="18" fill="none" stroke="#34d399" stroke-width="1.6"/>
+    <text x="770" y="434" dy="0.35em" font-size="15" font-weight="bold" fill="#a7f3d0">q9</text>
+    <text x="770" y="476" font-size="13" fill="#94a3b8">his</text>
+
+    <!-- q6 (her) -->
+    <circle cx="910" cy="434" r="23" fill="#111827" stroke="#94a3b8" stroke-width="2.4"/>
+    <text x="910" y="434" dy="0.35em" font-size="15" font-weight="bold" fill="#f8fafc">q6</text>
+
+    <!-- q5 (she, accepting, fail source) -->
+    <circle cx="1065" cy="434" r="29" fill="none" stroke="#34d399" stroke-width="4" opacity="0.3"/>
+    <circle cx="1065" cy="434" r="23" fill="#064e3b" stroke="#34d399" stroke-width="3"/>
+    <circle cx="1065" cy="434" r="18" fill="none" stroke="#34d399" stroke-width="1.8"/>
+    <text x="1065" y="434" dy="0.35em" font-size="15" font-weight="bold" fill="#d1fae5">q5</text>
+    <text x="1065" y="476" font-size="13" fill="#a7f3d0">she, he</text>
+
+    <!-- q7 (hers, accepting) -->
+    <circle cx="910" cy="522" r="23" fill="#052e23" stroke="#34d399" stroke-width="2.6"/>
+    <circle cx="910" cy="522" r="18" fill="none" stroke="#34d399" stroke-width="1.6"/>
+    <text x="910" y="522" dy="0.35em" font-size="15" font-weight="bold" fill="#a7f3d0">q7</text>
+    <text x="910" y="564" font-size="13" fill="#94a3b8">hers</text>
+  </g>
+
+  <!-- Subtle legend at bottom-right of card -->
+  <g transform="translate(684, 560)" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" fill="#94a3b8">
+    <line x1="0" y1="0" x2="22" y2="0" stroke="#60a5fa" stroke-width="3"/>
+    <text x="29" y="0" dy="0.35em">goto</text>
+    <line x1="76" y1="0" x2="98" y2="0" stroke="#fbbf24" stroke-width="3" stroke-dasharray="5 3"/>
+    <text x="105" y="0" dy="0.35em">fail</text>
+  </g>
+</svg>

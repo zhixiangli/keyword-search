@@ -1,0 +1,20 @@
+# keyword-search
+
+> Interactive Aho-Corasick trie and failure-link stepper for keyword-search, a zero-dependency, Apache-2.0 educational Java implementation of the Aho-Corasick deterministic finite automaton (DFA).
+
+`keyword-search` implements a dense-table Aho-Corasick DFA from scratch in a single 212-line Java class compiled for Java 11+, paired with a case-folding wrapper (`KeywordSearch`) and this static browser visualizer for stepping through `goto` transitions, failure-link jumps, compiled DFA edges, and emitted matches.
+
+## Links
+
+- [Interactive Trie Stepper](https://zhixiangli.github.io/keyword-search/): Step through custom keywords and input text in fail-link or compiled DFA mode.
+- [Repository README](https://github.com/zhixiangli/keyword-search/blob/master/README.md): Overview, quick start, public API, complexity, and FAQ.
+- [AhoCorasickAutomaton.java](https://github.com/zhixiangli/keyword-search/blob/master/src/main/java/com/zhixiangli/keywordsearch/AhoCorasickAutomaton.java): Core dense-table Aho-Corasick DFA (212 lines, Java 11+, zero runtime dependencies).
+- [KeywordSearch.java](https://github.com/zhixiangli/keyword-search/blob/master/src/main/java/com/zhixiangli/keywordsearch/KeywordSearch.java): Case-folding wrapper (`Locale.ROOT`) with atomic keyword-set replacement.
+- [MobileDetect.java](https://github.com/zhixiangli/keyword-search/blob/master/src/main/java/com/zhixiangli/keywordsearch/examples/MobileDetect.java): Small illustrative User-Agent matching example.
+- [CONTRIBUTING.md](https://github.com/zhixiangli/keyword-search/blob/master/CONTRIBUTING.md): Prerequisites, build/test commands, and contribution guidelines.
+- [Apache-2.0 License](https://github.com/zhixiangli/keyword-search/blob/master/LICENSE): License text.
+
+## Usage Summary
+
+- Java build and test: `./mvnw --batch-mode test` (JDK 17 or 21; targets Java 11 bytecode).
+- Browser demo: static HTML, CSS, and ES modules in `web/` with no runtime dependencies.

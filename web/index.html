@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aho-Corasick Trie Stepper | keyword-search</title>
+  <meta name="description" content="Interactive Aho-Corasick trie and failure-link stepper. Enter keywords and text to trace goto transitions, fail jumps, and emitted matches.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://zhixiangli.github.io/keyword-search/">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="keyword-search">
+  <meta property="og:title" content="Aho-Corasick Trie Stepper | keyword-search">
+  <meta property="og:description" content="Interactive Aho-Corasick trie and failure-link stepper. Enter keywords and text to trace goto transitions, fail jumps, and emitted matches.">
+  <meta property="og:url" content="https://zhixiangli.github.io/keyword-search/">
+  <meta property="og:image" content="https://zhixiangli.github.io/keyword-search/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Aho-Corasick trie for he, she, hers, and his showing goto edges, an active path, and a dashed failure-link jump.">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Aho-Corasick Trie Stepper | keyword-search">
+  <meta name="twitter:description" content="Interactive Aho-Corasick trie and failure-link stepper. Trace goto transitions, failure-link jumps, and emitted matches.">
+  <meta name="twitter:image" content="https://zhixiangli.github.io/keyword-search/og.png">
+  <meta name="twitter:image:alt" content="Aho-Corasick trie for he, she, hers, and his showing goto edges and a dashed failure-link jump.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": "https://zhixiangli.github.io/keyword-search/#app",
+        "name": "Aho-Corasick Trie & Failure-Link Stepper",
+        "description": "Interactive, dependency-free browser visualizer for stepping through Aho-Corasick trie goto transitions, failure-link jumps, compiled DFA edges, and emitted matches.",
+        "url": "https://zhixiangli.github.io/keyword-search/",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "programmingLanguage": ["JavaScript", "HTML", "CSS"],
+        "codeRepository": "https://github.com/zhixiangli/keyword-search",
+        "image": "https://zhixiangli.github.io/keyword-search/og.png",
+        "author": {
+          "@type": "Person",
+          "name": "Zhixiang Li",
+          "url": "https://github.com/zhixiangli"
+        }
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://github.com/zhixiangli/keyword-search#source",
+        "name": "keyword-search",
+        "description": "Aho-Corasick automaton from scratch in ~212 lines of zero-dependency Java — annotated dense-table DFA for learning multi-keyword string matching.",
+        "url": "https://github.com/zhixiangli/keyword-search",
+        "codeRepository": "https://github.com/zhixiangli/keyword-search",
+        "programmingLanguage": ["Java", "JavaScript"],
+        "runtimePlatform": "Java 11+",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "author": {
+          "@type": "Person",
+          "name": "Zhixiang Li",
+          "url": "https://github.com/zhixiangli"
+        }
+      }
+    ]
+  }
+  </script>
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to stepper</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <p class="eyebrow">
+          <a href="https://github.com/zhixiangli/keyword-search">zhixiangli / keyword-search</a>
+        </p>
+        <h1>Aho-Corasick Trie &amp; Failure-Link Stepper</h1>
+        <p class="subtitle">
+          Enter keywords and input text to step through <code>goto</code> transitions, failure-link jumps, and emitted matches.
+        </p>
+      </div>
+      <nav class="header-links" aria-label="Repository links">
+        <a class="btn btn-secondary" href="https://github.com/zhixiangli/keyword-search">GitHub</a>
+        <a class="btn btn-secondary" href="https://github.com/zhixiangli/keyword-search/blob/master/src/main/java/com/zhixiangli/keywordsearch/AhoCorasickAutomaton.java">Java Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container main-grid">
+    <noscript>
+      <div class="card notice" role="alert">
+        JavaScript is required to run the interactive stepper. You can inspect the annotated Java implementation in
+        <a href="https://github.com/zhixiangli/keyword-search/blob/master/src/main/java/com/zhixiangli/keywordsearch/AhoCorasickAutomaton.java">AhoCorasickAutomaton.java</a>.
+      </div>
+    </noscript>
+
+    <section class="card controls-card" aria-labelledby="inputs-heading">
+      <div class="section-head">
+        <h2 id="inputs-heading">Inputs</h2>
+        <div id="preset-list" class="preset-list" role="group" aria-label="Example presets"></div>
+      </div>
+
+      <div class="input-grid">
+        <div class="field">
+          <div class="field-label-row">
+            <label for="keywords-input">Keywords <span class="hint">(comma or newline)</span></label>
+            <span id="keywords-meta" class="meta-text" aria-live="polite"></span>
+          </div>
+          <textarea id="keywords-input" rows="1" spellcheck="false" autocomplete="off">he, she, hers, his</textarea>
+        </div>
+
+        <div class="field">
+          <div class="field-label-row">
+            <label for="text-input">Input text</label>
+            <span id="text-meta" class="meta-text" aria-live="polite"></span>
+          </div>
+          <input id="text-input" type="text" value="ushers" spellcheck="false" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="options-row">
+        <label class="checkbox-label">
+          <input id="case-sensitive" type="checkbox" checked>
+          <span>Case-sensitive</span>
+        </label>
+
+        <label class="checkbox-label">
+          <input id="show-root-fails" type="checkbox">
+          <span>Show root fail links</span>
+        </label>
+
+        <div class="mode-group" role="group" aria-label="Traversal mode">
+          <button id="mode-fail" type="button" class="mode-btn is-active" aria-pressed="true" data-mode="fail">Fail-link steps</button>
+          <button id="mode-dfa" type="button" class="mode-btn" aria-pressed="false" data-mode="dfa">Compiled DFA</button>
+        </div>
+      </div>
+
+      <p id="input-warning" class="input-warning" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section class="card playback-card" aria-labelledby="playback-heading">
+      <div class="playback-bar">
+        <h2 id="playback-heading" class="sr-only">Playback controls and input tape</h2>
+        <div class="playback-buttons" role="group" aria-label="Stepper playback">
+          <button id="btn-reset" type="button" class="btn btn-secondary" title="Reset (R)">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3v10M12.5 3.5L6.5 8l6 4.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Reset</span>
+          </button>
+          <button id="btn-back" type="button" class="btn btn-secondary" title="Step back (Left Arrow)">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 3.5L5.5 8l5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Back</span>
+          </button>
+          <button id="btn-play" type="button" class="btn btn-primary" aria-pressed="false" title="Play or pause (Space)">
+            <svg id="icon-play" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.2L12.5 8l-8 4.8z" fill="currentColor"/></svg>
+            <svg id="icon-pause" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" hidden><rect x="3.5" y="3" width="3.2" height="10" rx="0.8" fill="currentColor"/><rect x="9.3" y="3" width="3.2" height="10" rx="0.8" fill="currentColor"/></svg>
+            <span id="label-play">Play</span>
+          </button>
+          <button id="btn-forward" type="button" class="btn btn-secondary" title="Step forward (Right Arrow)">
+            <span>Step</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5L10.5 8l-5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="scrubber-wrap">
+          <label for="step-slider" class="sr-only">Step position</label>
+          <input id="step-slider" type="range" min="0" max="0" value="0">
+          <output id="step-counter" for="step-slider" class="step-counter">Step 0 / 0</output>
+        </div>
+
+        <div class="speed-wrap">
+          <label for="speed-select" class="meta-text">Speed</label>
+          <select id="speed-select" aria-label="Playback speed">
+            <option value="1600">0.5×</option>
+            <option value="900" selected>1×</option>
+            <option value="550">1.5×</option>
+            <option value="320">2.5×</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="text-tape" class="text-tape" role="group" aria-label="Input text characters"></div>
+
+      <div id="step-banner" class="step-banner kind-start" role="status" aria-live="polite" aria-atomic="true">
+        <span id="step-badge" class="badge">START</span>
+        <p id="step-summary" class="step-summary"></p>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="card graph-card" aria-labelledby="graph-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="graph-heading">Trie &amp; Failure Links</h2>
+            <p id="graph-stats" class="meta-text"></p>
+          </div>
+          <ul class="legend" aria-label="Diagram legend">
+            <li><span class="swatch swatch-active" aria-hidden="true"></span>Active</li>
+            <li><span class="swatch swatch-accept" aria-hidden="true"></span>Accepting</li>
+            <li><span class="swatch swatch-goto" aria-hidden="true"></span>Goto</li>
+            <li><span class="swatch swatch-fail" aria-hidden="true"></span>Fail link</li>
+            <li><span class="swatch swatch-dfa" aria-hidden="true"></span>DFA jump</li>
+          </ul>
+        </div>
+
+        <div class="graph-stage" id="graph-stage">
+          <svg id="trie-svg" role="img" aria-labelledby="trie-svg-title trie-svg-desc">
+            <title id="trie-svg-title">Aho-Corasick trie and failure links</title>
+            <desc id="trie-svg-desc">Directed graph showing trie goto transitions, accepting states, and dashed failure links.</desc>
+            <defs>
+              <marker id="arrow-goto" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="marker-goto"/>
+              </marker>
+              <marker id="arrow-goto-active" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="marker-goto-active"/>
+              </marker>
+              <marker id="arrow-fail" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="marker-fail"/>
+              </marker>
+              <marker id="arrow-fail-active" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="marker-fail-active"/>
+              </marker>
+              <marker id="arrow-dfa" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="marker-dfa"/>
+              </marker>
+              <marker id="arrow-stay" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="marker-stay"/>
+              </marker>
+            </defs>
+            <g id="layer-fail-links"></g>
+            <g id="layer-edges"></g>
+            <g id="layer-overlay"></g>
+            <g id="layer-nodes"></g>
+          </svg>
+        </div>
+
+        <p class="shortcut-hint">
+          Shortcuts: <kbd>←</kbd> / <kbd>→</kbd> step, <kbd>Space</kbd> play or pause, <kbd>R</kbd> reset. Click any tape character, match, or state to jump or inspect.
+        </p>
+      </section>
+
+      <aside class="sidebar" aria-label="State and match inspector">
+        <section class="card inspector-card" aria-labelledby="inspector-heading">
+          <div class="section-head">
+            <h2 id="inspector-heading">Active State</h2>
+            <button id="btn-clear-inspect" type="button" class="link-btn" hidden>Back to active</button>
+          </div>
+          <div id="state-inspector" class="state-inspector"></div>
+        </section>
+
+        <section class="card matches-card" aria-labelledby="matches-heading">
+          <div class="section-head">
+            <h2 id="matches-heading">Emitted Matches</h2>
+            <span id="matches-count" class="count-pill">0 / 0</span>
+          </div>
+          <ul id="matches-list" class="matches-list"></ul>
+          <p id="matches-empty" class="empty-note">No matches emitted yet.</p>
+        </section>
+      </aside>
+    </div>
+
+    <section class="card table-card" aria-labelledby="table-heading">
+      <details open>
+        <summary class="table-summary">
+          <span id="table-heading" class="summary-title">BFS State Table</span>
+          <span class="meta-text">States in the order visited by <code>AhoCorasickAutomaton.build()</code></span>
+        </summary>
+        <div class="table-scroll">
+          <table class="state-table">
+            <thead>
+              <tr>
+                <th scope="col">State</th>
+                <th scope="col">Prefix</th>
+                <th scope="col">Depth</th>
+                <th scope="col">Fail</th>
+                <th scope="col">Goto transitions</th>
+                <th scope="col">Outputs (folded)</th>
+                <th scope="col"><code>isEnd</code></th>
+              </tr>
+            </thead>
+            <tbody id="state-table-body"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section class="card explainer-card" aria-labelledby="explainer-heading">
+      <h2 id="explainer-heading">How This Maps to the Java Implementation</h2>
+      <div class="explainer-grid">
+        <article>
+          <h3>1. Build the trie (<code>init</code>, <code>add</code>)</h3>
+          <p>
+            Each keyword walks from root <code>q0</code>, creating one node per new character. The Java class validates every code unit before mutating so a rejected keyword leaves no partial prefix nodes.
+          </p>
+        </article>
+        <article>
+          <h3>2. Link failures &amp; fold outputs (<code>build</code>)</h3>
+          <p>
+            A breadth-first pass sets each child's <code>fail</code> pointer to its longest proper suffix in the trie, propagates <code>isEnd = isEnd || fail.isEnd</code>, and prefills missing edges with <code>fail.next[i]</code>.
+          </p>
+        </article>
+        <article>
+          <h3>3. Single-pass scan (<code>contains</code>)</h3>
+          <p>
+            Switch to <strong>Compiled DFA</strong> to see the one-lookup-per-character transitions of <code>contains()</code> in <code>O(|text|)</code> time. Unlike the Java class (which returns <code>boolean</code> and defaults to <code>characterRange = 256</code>), this stepper also records every <code>[start, end)</code> match across full Unicode strings.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        Built for <a href="https://github.com/zhixiangli/keyword-search">keyword-search</a> by
+        <a href="https://github.com/zhixiangli">Zhixiang Li</a>. Licensed under
+        <a href="https://github.com/zhixiangli/keyword-search/blob/master/LICENSE">Apache-2.0</a>.
+      </p>
+      <nav class="footer-links" aria-label="Footer links">
+        <a href="https://github.com/zhixiangli/keyword-search/blob/master/README.md">README</a>
+        <a href="https://github.com/zhixiangli/keyword-search/blob/master/CONTRIBUTING.md">Contributing</a>
+        <a href="./llms.txt">llms.txt</a>
+        <a href="./sitemap.xml">sitemap.xml</a>
+        <a href="./robots.txt">robots.txt</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
