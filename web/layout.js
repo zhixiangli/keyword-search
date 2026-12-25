@@ -63,9 +63,9 @@ export function computeArcPath(fromPos, toPos, options = {}) {
 
 export function layoutAutomaton(automaton, options = {}) {
   const nodeRadius = options.nodeRadius ?? 22;
-  const horizontalGap = options.horizontalGap ?? 88;
+  const horizontalGap = options.horizontalGap ?? 116;
   const levelGap = options.levelGap ?? 98;
-  const paddingX = options.paddingX ?? 96;
+  const paddingX = options.paddingX ?? 108;
   const paddingY = options.paddingY ?? 76;
   const bottomPadding = options.bottomPadding ?? 58;
 

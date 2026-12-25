@@ -129,8 +129,8 @@ function stopPlayback() {
   }
   state.playing = false;
   els.btnPlay.setAttribute('aria-pressed', 'false');
-  els.iconPlay.hidden = false;
-  els.iconPause.hidden = true;
+  els.iconPlay.removeAttribute('hidden');
+  els.iconPause.setAttribute('hidden', '');
   els.labelPlay.textContent = 'Play';
 }
 
@@ -143,8 +143,8 @@ function startPlayback() {
   stopPlayback();
   state.playing = true;
   els.btnPlay.setAttribute('aria-pressed', 'true');
-  els.iconPlay.hidden = true;
-  els.iconPause.hidden = false;
+  els.iconPlay.setAttribute('hidden', '');
+  els.iconPause.removeAttribute('hidden');
   els.labelPlay.textContent = 'Pause';
   state.timerId = window.setInterval(() => {
     if (state.stepIndex < state.trace.steps.length - 1) {
@@ -294,7 +294,26 @@ function renderGraphStructure() {
 
     const rawPrefix = formatPrefix(node.prefix);
     const shortPrefix = rawPrefix.length > 9 ? `…${rawPrefix.slice(-8)}` : rawPrefix;
-    const prefixText = svgEl('text', { x: 0, y: layout.nodeRadius + 7, class: 'node-prefix' });
+    const rootX = layout.nodes[0].x;
+    let prefixAttrs;
+    if (node.id === 0) {
+      prefixAttrs = { x: 0, y: -(layout.nodeRadius + 16), class: 'node-prefix' };
+    } else if (node.goto.size === 0) {
+      prefixAttrs = { x: 0, y: layout.nodeRadius + 7, class: 'node-prefix' };
+    } else if (pos.x <= rootX) {
+      prefixAttrs = {
+        x: -(layout.nodeRadius + 7),
+        y: 0,
+        class: 'node-prefix node-prefix-left',
+      };
+    } else {
+      prefixAttrs = {
+        x: layout.nodeRadius + 7,
+        y: 0,
+        class: 'node-prefix node-prefix-right',
+      };
+    }
+    const prefixText = svgEl('text', prefixAttrs);
     prefixText.textContent = shortPrefix;
 
     const title = svgEl('title');
