@@ -31,3 +31,31 @@ jobs:
 
       - name: Run Maven tests
         run: ./mvnw --batch-mode test
+
+      - name: Verify Java 11 bytecode (major version 55)
+        run: |
+          set -euo pipefail
+          CLASS_COUNT=0
+          while IFS= read -r -d '' cls; do
+            major="$(javap -v "${cls}" | awk '/major version:/ { print $3; exit }')"
+            echo "${cls} -> major ${major}"
+            test "${major}" -eq 55
+            CLASS_COUNT=$((CLASS_COUNT + 1))
+          done < <(find target/classes -name '*.class' -print0)
+          test "${CLASS_COUNT}" -gt 0
+
+      - name: Verify standalone example and benchmark checks
+        run: |
+          set -euo pipefail
+          mkdir -p target/examples-classes target/bench-classes
+          javac --release 11 -encoding UTF-8 -cp target/classes -d target/examples-classes \
+            examples/MobileDetect.java examples/MobileDetectTest.java
+          java -cp target/classes:target/examples-classes MobileDetectTest
+
+          javac --release 11 -encoding UTF-8 -cp target/classes -d target/bench-classes \
+            benchmarks/KeywordSearchBenchmark.java benchmarks/KeywordSearchBenchmarkTest.java
+          java -cp target/classes:target/bench-classes KeywordSearchBenchmarkTest
+
+      - name: Verify release profile packaging (sources and Javadoc)
+        if: matrix.java == '21'
+        run: ./mvnw --batch-mode -Prelease package -DskipTests

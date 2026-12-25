@@ -3,9 +3,9 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>com.zhixiangli</groupId>
 	<artifactId>keyword-search</artifactId>
-	<version>0.0.1</version>
-	<name>keyword search</name>
-	<description>use a string searching algorithm, Aho–Corasick Automaton</description>
+	<version>0.2.0</version>
+	<name>keyword-search</name>
+	<description>Aho-Corasick deterministic finite automaton in zero-dependency Java for learning multi-keyword search.</description>
 	<url>https://github.com/zhixiangli/keyword-search</url>
 
 	<licenses>
@@ -22,16 +22,8 @@
 		</developer>
 	</developers>
 
-	<distributionManagement>
-		<snapshotRepository>
-			<id>ossrh</id>
-			<url>https://oss.sonatype.org/content/repositories/snapshots</url>
-		</snapshotRepository>
-		<repository>
-			<id>ossrh</id>
-			<url>https://oss.sonatype.org/service/local/staging/deploy/maven2/</url>
-		</repository>
-	</distributionManagement>
+	<!-- Releases are published via GitHub Releases (.github/workflows/release.yml).
+	     Any future optional Maven Central upload would target Central Portal under io.github.zhixiangli. -->
 
 	<scm>
 		<connection>scm:git:https://github.com/zhixiangli/keyword-search.git</connection>
@@ -79,17 +71,6 @@
 					<artifactId>maven-surefire-plugin</artifactId>
 					<version>3.7.0</version>
 				</plugin>
-				<plugin>
-					<groupId>org.apache.maven.plugins</groupId>
-					<artifactId>maven-release-plugin</artifactId>
-					<version>2.5.3</version>
-					<configuration>
-						<autoVersionSubmodules>true</autoVersionSubmodules>
-						<useReleaseProfile>false</useReleaseProfile>
-						<releaseProfiles>release</releaseProfiles>
-						<goals>deploy</goals>
-					</configuration>
-				</plugin>
 			</plugins>
 		</pluginManagement>
 		<plugins>
@@ -101,26 +82,20 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 			</plugin>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-release-plugin</artifactId>
-			</plugin>
 		</plugins>
 	</build>
 
-
 	<profiles>
-		<!-- Profile for creating all deployment artifacts -->
+		<!-- Profile for attaching sources and Javadoc JARs for GitHub Releases -->
 		<profile>
 			<id>release</id>
 			<build>
 				<pluginManagement>
 					<plugins>
-						<!-- Source jar -->
 						<plugin>
 							<groupId>org.apache.maven.plugins</groupId>
 							<artifactId>maven-source-plugin</artifactId>
-							<version>3.0.1</version>
+							<version>3.4.0</version>
 							<executions>
 								<execution>
 									<id>attach-sources</id>
@@ -131,12 +106,15 @@
 								</execution>
 							</executions>
 						</plugin>
-
-						<!-- Javadoc jar -->
 						<plugin>
 							<groupId>org.apache.maven.plugins</groupId>
 							<artifactId>maven-javadoc-plugin</artifactId>
-							<version>2.10.4</version>
+							<version>3.12.0</version>
+							<configuration>
+								<release>11</release>
+								<doclint>all</doclint>
+								<failOnError>true</failOnError>
+							</configuration>
 							<executions>
 								<execution>
 									<id>attach-javadoc</id>
@@ -147,24 +125,8 @@
 								</execution>
 							</executions>
 						</plugin>
-
-						<!-- GPG signature -->
-						<plugin>
-							<groupId>org.apache.maven.plugins</groupId>
-							<artifactId>maven-gpg-plugin</artifactId>
-							<version>1.6</version>
-							<executions>
-								<execution>
-									<phase>verify</phase>
-									<goals>
-										<goal>sign</goal>
-									</goals>
-								</execution>
-							</executions>
-						</plugin>
 					</plugins>
 				</pluginManagement>
-
 				<plugins>
 					<plugin>
 						<groupId>org.apache.maven.plugins</groupId>
@@ -173,10 +135,6 @@
 					<plugin>
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-javadoc-plugin</artifactId>
-					</plugin>
-					<plugin>
-						<groupId>org.apache.maven.plugins</groupId>
-						<artifactId>maven-gpg-plugin</artifactId>
 					</plugin>
 				</plugins>
 			</build>
