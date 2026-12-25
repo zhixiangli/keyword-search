@@ -22,11 +22,15 @@ Run the test suite before opening a pull request (matches `.github/workflows/ci.
 ./mvnw --batch-mode test
 ```
 
-To also verify packaging and Javadoc lint on the main package:
+To also verify standalone example and benchmark checks plus release-profile packaging (JAR, sources JAR, and Javadoc JAR with `-Xdoclint:all`):
 
 ```bash
-./mvnw --batch-mode package
-javadoc -Xdoclint:all -d target/site/apidocs -sourcepath src/main/java com.zhixiangli.keywordsearch -quiet
+mkdir -p target/examples-classes target/bench-classes
+javac --release 11 -encoding UTF-8 -cp target/classes -d target/examples-classes examples/MobileDetect.java examples/MobileDetectTest.java
+java -cp target/classes:target/examples-classes MobileDetectTest
+javac --release 11 -encoding UTF-8 -cp target/classes -d target/bench-classes benchmarks/KeywordSearchBenchmark.java benchmarks/KeywordSearchBenchmarkTest.java
+java -cp target/classes:target/bench-classes KeywordSearchBenchmarkTest
+./mvnw --batch-mode -Prelease package -DskipTests
 ```
 
 ## Guidelines
