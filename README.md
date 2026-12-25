@@ -192,16 +192,6 @@ No throughput or latency benchmarks are published in this repository yet.
 - Adding the empty keyword `""` matches every non-null `CharSequence` (including `""`).
 - `characterRange` is validated eagerly in constructors to be within `[1, 65536]`.
 
-## Comparison with Other Java Libraries
-
-| Library | License | Java | Runtime Deps | Structure | Key Capabilities | Latest Release |
-| --- | --- | --- | --- | --- | --- | --- |
-| **keyword-search** (`master`) | Apache-2.0 | 11+ | None | Dense DFA (`TrieNode[characterRange]`, default `256`) | Boolean `contains(...)`, optional `Locale.ROOT` case folding, 212-line annotated core for learning | `master` (`v0.2.0` planned; legacy `0.0.1` Jan 2017) |
-| [robert-bor/aho-corasick](https://github.com/robert-bor/aho-corasick) | Apache-2.0 | 8+ | None | Trie with failure links (UTF-16 `char`) | Full Unicode, match spans, `ignoreOverlaps()`, `onlyWholeWords()`, `ignoreCase()`, `tokenize()`, `PayloadTrie` | `0.6.3` (Mar 2021) |
-| [hankcs/AhoCorasickDoubleArrayTrie](https://github.com/hankcs/AhoCorasickDoubleArrayTrie) | Apache-2.0 | 6+ | None | Double-Array Trie (UTF-16 `char`) | Full Unicode/CJK, compact memory for large dictionaries, `Hit<V>` spans and generic payloads, `save`/`load` | `1.2.3` (Aug 2021) |
-
-Use `keyword-search` when you want a minimal, self-contained Aho-Corasick DFA to read, trace, or adapt in one file (or a tiny ASCII/Latin-1 existence check with zero dependencies). Use `robert-bor/aho-corasick` or `hankcs/AhoCorasickDoubleArrayTrie` for production workloads that need full Unicode/CJK dictionaries, match offsets, payloads, whole-word rules, or serialization.
-
 ## When NOT to Use
 
 - **Full Unicode or CJK keyword sets:** Dense `TrieNode[characterRange]` arrays grow linearly with `characterRange` on every node. Setting `characterRange = 65536` for CJK or broad Unicode dictionaries uses far more memory than a double-array or map-based trie, and characters above `U+FFFF` are treated as UTF-16 surrogate pairs.
