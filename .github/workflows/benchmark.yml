@@ -1,0 +1,108 @@
+name: Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      warmup:
+        description: Warmup iterations per workload
+        required: true
+        default: '5'
+        type: string
+      runs:
+        description: Measured iterations per workload
+        required: true
+        default: '11'
+        type: string
+      keywords:
+        description: Comma-separated keyword counts
+        required: true
+        default: '10,100,1000'
+        type: string
+      text_chars:
+        description: Input text length in UTF-16 chars (>= 64)
+        required: true
+        default: '524288'
+        type: string
+      seed:
+        description: Deterministic PRNG seed
+        required: true
+        default: '42'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compile library and benchmark harness
+        run: |
+          ./mvnw --batch-mode compile
+          mkdir -p target/bench-classes target/bench-out
+          javac --release 11 -encoding UTF-8 -cp target/classes -d target/bench-classes \
+            benchmarks/KeywordSearchBenchmark.java benchmarks/KeywordSearchBenchmarkTest.java
+          java -cp target/classes:target/bench-classes KeywordSearchBenchmarkTest
+
+      - name: Run benchmark and write summary
+        env:
+          BENCH_WARMUP: ${{ inputs.warmup }}
+          BENCH_RUNS: ${{ inputs.runs }}
+          BENCH_KEYWORDS: ${{ inputs.keywords }}
+          BENCH_TEXT_CHARS: ${{ inputs.text_chars }}
+          BENCH_SEED: ${{ inputs.seed }}
+        run: |
+          set -euo pipefail
+          CPU_MODEL="$(lscpu | awk -F: '/Model name/ { gsub(/^[ \t]+/, "", $2); print $2; exit }')"
+          CPU_COUNT="$(nproc)"
+          MEM_TOTAL="$(free -h | awk '/^Mem:/ { print $2 }')"
+          JAVA_VER="$(java -version 2>&1 | head -n 1)"
+          RUN_UTC="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+
+          java -cp target/classes:target/bench-classes KeywordSearchBenchmark \
+            --warmup "${BENCH_WARMUP}" \
+            --runs "${BENCH_RUNS}" \
+            --keywords "${BENCH_KEYWORDS}" \
+            --text-chars "${BENCH_TEXT_CHARS}" \
+            --seed "${BENCH_SEED}" \
+            --format markdown \
+            --csv-out target/bench-out/benchmark-results.csv \
+            > target/bench-out/benchmark-table.md
+
+          {
+            echo "# keyword-search Benchmark Results"
+            echo
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Ref: \`${GITHUB_REF_NAME}\`"
+            echo "- Date (UTC): \`${RUN_UTC}\`"
+            echo "- Runner image: \`${ImageOS:-unknown}\` \`${ImageVersion:-unknown}\`"
+            echo "- CPU: \`${CPU_MODEL:-unknown}\` (${CPU_COUNT} vCPUs)"
+            echo "- Memory: \`${MEM_TOTAL:-unknown}\`"
+            echo "- Java: \`${JAVA_VER}\`"
+            echo "- Note: Single-thread \`System.nanoTime()\` harness (median, min, max); not a forked JMH suite."
+            echo
+            cat target/bench-out/benchmark-table.md
+          } > target/bench-out/benchmark-results.md
+
+          cat target/bench-out/benchmark-results.md >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload benchmark artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-results-${{ github.run_id }}
+          path: |
+            target/bench-out/benchmark-results.md
+            target/bench-out/benchmark-results.csv
+          if-no-files-found: error
