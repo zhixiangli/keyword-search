@@ -1,0 +1,47 @@
+name: Demo
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    paths:
+      - web/**
+      - .github/workflows/demo.yml
+      - .github/workflows/pages.yml
+  pull_request:
+    paths:
+      - web/**
+      - .github/workflows/demo.yml
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install SVG renderer and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin fonts-dejavu-core
+
+      - name: Run demo unit and SEO tests
+        run: node --test web/test/*.test.mjs
+
+      - name: Build static site and render og.png
+        run: node web/scripts/build.mjs
+
+      - name: Run headless Chrome smoke test
+        run: node web/test/smoke.mjs
