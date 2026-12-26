@@ -4,19 +4,23 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Java 11+](https://img.shields.io/badge/java-11%2B-orange.svg)](pom.xml)
 
-keyword-search is an Apache-2.0, zero-dependency Java implementation of the Aho-Corasick deterministic finite automaton (DFA) built from scratch in a single, annotated 228-line core class for learning multi-keyword string matching.
+`keyword-search` is an Apache-2.0, zero-dependency Java implementation of a dense-table Aho-Corasick deterministic finite automaton (DFA) in **138 SLOC** ([`AhoCorasickAutomaton.java`](src/main/java/com/zhixiangli/keywordsearch/AhoCorasickAutomaton.java), 228 annotated lines), paired with a thread-safe case-folding wrapper ([`KeywordSearch.java`](src/main/java/com/zhixiangli/keywordsearch/KeywordSearch.java), 108 lines), a Mermaid [walkthrough](docs/walkthrough.md), a dependency-free browser trie stepper ([`web/`](web/)), and a reproducible benchmark harness ([`benchmarks/`](benchmarks/README.md)).
 
-Alongside [`AhoCorasickAutomaton.java`](src/main/java/com/zhixiangli/keywordsearch/AhoCorasickAutomaton.java) (228 lines), the library includes [`KeywordSearch.java`](src/main/java/com/zhixiangli/keywordsearch/KeywordSearch.java) (108 lines, a case-folding wrapper with atomic keyword-set swaps). The repository also includes a step-by-step [Aho-Corasick walkthrough](docs/walkthrough.md), a standalone [`examples/MobileDetect.java`](examples/MobileDetect.java) User-Agent example (kept outside the library JAR), and a reproducible benchmark harness under [`benchmarks/`](benchmarks/README.md). It compiles to Java 11 bytecode with no compile or runtime dependencies.
+## Algorithm and Mode Comparison
 
-## Requirements
+Let `k` be the number of keywords, `L = sum(|pattern|)` their total length, `|Σ| = characterRange` (`256` default, valid `[1, 65536]`), and `|text|` the queried length in UTF-16 `char` code units:
 
-- **Runtime:** Java 11+ (compiled with `--release 11`, class file major version `55`)
-- **Build and test:** JDK 17 or 21 (tested in CI on Eclipse Temurin; `.java-version` sets `21`)
-- **Maven:** No global install required; the repository includes the Maven Wrapper (`./mvnw`, Apache Maven `3.9.16`, plus `mvnw.cmd` on Windows)
+| Mode | Build Time / Space | Query Time | Query Extra Space | Case Sensitivity | Concurrency |
+| --- | --- | --- | --- | --- | --- |
+| **`AhoCorasickAutomaton`** (dense DFA) | `O(L * \|Σ\|)` | `O(\|text\|)` (1 array lookup/`char`, no fail-link loop) | `O(1)` | Case-sensitive | Concurrent `contains(...)` after `build()` via `volatile` root |
+| **`KeywordSearch`** (wrapper) | `O(L * \|Σ\|)` | `O(\|text\|)` | `O(\|text\|)` (case-insensitive `Locale.ROOT`) or `O(1)` (`caseSensitive=true`) | Configurable (`false` default) | Concurrent `contains(...)` + atomic keyword-set swap on `addAll(...)` |
+| Naive `k × String.indexOf` baseline | `O(1)` | `O(k * \|text\|)` | `O(1)` | Case-sensitive | Stateless |
+
+Dense `TrieNode[characterRange]` tables remove failure-link chasing during `contains(...)` at the cost of linear memory in `|Σ|` (~1 MB of `next` references per 1,000 nodes at `characterRange = 256` vs. ~262 MB at `65536`, assuming 4-byte compressed oops).
 
 ## Quick Start
 
-Clone the repository and run the test suite:
+**Requirements:** Java 11+ runtime (`--release 11`, major version `55`, zero runtime dependencies); JDK 17 or 21 to build and test via the bundled Maven Wrapper (`./mvnw`, Apache Maven `3.9.16`).
 
 ```bash
 git clone https://github.com/zhixiangli/keyword-search.git
@@ -24,212 +28,90 @@ cd keyword-search
 ./mvnw --batch-mode test
 ```
 
-### High-level API (`KeywordSearch`)
-
-Save the following as `QuickStart.java`:
+### High-Level API (`KeywordSearch`)
 
 ```java
 import com.zhixiangli.keywordsearch.KeywordSearch;
 
 public class QuickStart {
     public static void main(String[] args) {
-        // Case-insensitive by default (Locale.ROOT folding on keywords and input).
+        // Case-insensitive by default (Locale.ROOT folding on keywords and text).
         KeywordSearch search = new KeywordSearch();
         search.addAll(new String[] {"a", "bc", "def"});
-        System.out.println(search.contains("bef"));
-        System.out.println(search.contains("bobcome"));
-        System.out.println(search.contains("BOBCOME"));
-        System.out.println(search.contains(null));
+        System.out.println(search.contains("bef"));      // false
+        System.out.println(search.contains("bobcome"));  // true
+        System.out.println(search.contains("BOBCOME"));  // true
+        System.out.println(search.contains(null));       // false
 
-        // Opt in to exact case-sensitive matching.
-        KeywordSearch caseSensitive = new KeywordSearch(true);
-        caseSensitive.addAll(new String[] {"Java", "Rust"});
-        System.out.println(caseSensitive.contains("Hello Java"));
-        System.out.println(caseSensitive.contains("hello java"));
+        KeywordSearch cs = new KeywordSearch(true);      // Case-sensitive, O(1) extra space
+        cs.addAll(new String[] {"Java", "Rust"});
+        System.out.println(cs.contains("Hello Java"));   // true
+        System.out.println(cs.contains("hello java"));   // false
     }
 }
 ```
 
-Compile and run against `target/classes` (no external JARs needed; use `;` instead of `:` on Windows):
+Compile and run against `target/classes` (replace `:` with `;` on Windows):
 
 ```bash
-javac -encoding UTF-8 -cp target/classes QuickStart.java
-java -cp target/classes:. QuickStart
+javac -encoding UTF-8 -cp target/classes QuickStart.java && java -cp target/classes:. QuickStart
 ```
 
-Expected output:
-
-```text
-false
-true
-true
-false
-true
-false
-```
-
-### Low-level API (`AhoCorasickAutomaton`)
-
-Use `AhoCorasickAutomaton` directly to follow the explicit `init()` -> `add(...)` -> `build()` -> `contains(...)` lifecycle (always case-sensitive, zero string copying during `contains`):
+### Low-Level API (`AhoCorasickAutomaton`)
 
 ```java
 import com.zhixiangli.keywordsearch.AhoCorasickAutomaton;
 
-public class AutomatonExample {
-    public static void main(String[] args) {
-        AhoCorasickAutomaton automaton = new AhoCorasickAutomaton();
-        automaton.init();
-        automaton.add(new String[] {"he", "she", "hers", "his"});
-        automaton.build();
+AhoCorasickAutomaton ac = new AhoCorasickAutomaton();
+ac.init();
+ac.add(new String[] {"he", "she", "hers", "his"});
+ac.build();
 
-        System.out.println(automaton.contains("ushers"));
-        System.out.println(automaton.contains("xyz"));
-        // Characters outside [0, 256) reset the state to root instead of throwing.
-        System.out.println(automaton.contains("a中文his"));
-    }
-}
+ac.contains("ushers");  // true
+ac.contains("a中文his"); // true (code units >= characterRange reset state to root without throwing)
 ```
 
-Expected output:
+### Standalone Example (`examples/MobileDetect.java`)
 
-```text
-true
-false
-true
-```
-
-### Example: `MobileDetect`
-
-[`examples/MobileDetect.java`](examples/MobileDetect.java) wraps a static `KeywordSearch` instance populated with a fixed, outdated list of lowercase mobile User-Agent substrings. It lives outside `src/main/java` so it is not packaged into the library JAR, and it is an illustrative example rather than a maintained device-detection database.
-
-Compile and run the standalone example against `target/classes` (use `;` instead of `:` on Windows):
+[`examples/MobileDetect.java`](examples/MobileDetect.java) illustrates a static `KeywordSearch` over a fixed legacy mobile User-Agent list (kept outside `src/main/java` so it stays out of the library JAR):
 
 ```bash
 javac --release 11 -encoding UTF-8 -cp target/classes -d target/examples-classes examples/MobileDetect.java
 java -cp target/classes:target/examples-classes MobileDetect
 ```
 
-Expected output:
+## How It Works and Interactive Tools
 
-```text
-false
-true
-```
+1. **Trie (`init`, `add`):** Each `TrieNode` holds a `TrieNode[characterRange]` array; `add(...)` validates all characters before mutating so rejected keywords leave no partial prefix nodes.
+2. **Failure links + DFA completion (`build`, BFS):** Computes `child.fail = current.fail.next[i]`, folds terminal flags (`child.isEnd |= child.fail.isEnd`), prefills missing edges (`current.next[i] = current.fail.next[i]`), and publishes `builtRoot` via `volatile`.
+3. **Single-pass scan (`contains`):** Checks `current.isEnd` upfront (so empty keyword `""` matches every non-null string), then executes one `current = current.next[c]` lookup per `char`, resetting to root when `c >= characterRange`.
 
-## How It Works
-
-`AhoCorasickAutomaton` implements the dense-table DFA variant of Aho-Corasick in four steps:
-
-1. **Trie construction (`init`, `add`):** Each `TrieNode` stores a fixed-size `TrieNode[characterRange]` array (default `256`, covering UTF-16 code units `[0, 256)` for ASCII and ISO-8859-1). Before `build()`, missing edges point back to `root`. `add(...)` checks every character before mutating the trie so a rejected keyword leaves no partial prefix nodes.
-2. **Failure links (`build`, BFS):** Starting from `root` with an `ArrayDeque`, `build()` sets `child.fail = current.fail.next[i]` for every non-root parent `current`, pointing each state to the longest proper suffix present in the trie.
-3. **Suffix-match folding and DFA completion (`build`):** While traversing, `build()` propagates terminal flags (`child.isEnd = child.isEnd || child.fail.isEnd`) and replaces every missing edge with `current.next[i] = current.fail.next[i]`. Once complete, it publishes the immutable root through a `volatile` field (`builtRoot`).
-4. **Single-pass scan (`contains`):** `contains(...)` checks `current.isEnd` before the loop (so an inserted empty keyword `""` matches immediately, including on `""`), then performs one `current = current.next[codeUnit]` transition per `char` with no backtracking or failure-link chasing. Any `char` with code unit `>= characterRange` resets `current` to the root state.
-
-See [docs/walkthrough.md](docs/walkthrough.md) for Mermaid trie and failure-link diagrams plus worked step-by-step traces on `{"a", "bc", "def"}`, `{"he", "she", "hers", "his"}`, and `{"abcd", "bc"}`.
-
-## Complexity
-
-Let `sum(|pattern|)` be the total length of all inserted keywords, `|Σ| = characterRange` be the alphabet size (`256` by default, valid range `[1, 65536]`), and `|text|` be the length of the queried string (measured in UTF-16 `char` code units).
-
-| Operation | Time | Space | Notes |
-| --- | --- | --- | --- |
-| Build (`init` + `add` + `build`) | `O(sum(\|pattern\|) * \|Σ\|)` | `O(sum(\|pattern\|) * \|Σ\|)` | Plus the single root node of size `\|Σ\|` when no characters are added. At most `sum(\|pattern\|) + 1` nodes exist, each holding a `TrieNode[characterRange]` array. |
-| Search (`AhoCorasickAutomaton.contains`) | `O(\|text\|)` | `O(1)` | Independent of keyword count and length; one array lookup per `char`. |
-| Search (`KeywordSearch.contains`) | `O(\|text\|)` | `O(\|text\|)` or `O(1)` | Allocates a lowercased copy (`Locale.ROOT`) when `caseSensitive` is `false`; `O(1)` extra space when `true`. |
-
-Because every trie node allocates a full `TrieNode[characterRange]` array, memory grows directly with `characterRange`. For illustration, 1,000 trie nodes hold roughly 1 MB of `next` references at `characterRange = 256`, versus roughly 262 MB (250 MiB) at `characterRange = 65536` (assuming 4-byte compressed references, excluding object headers).
-
-No official throughput or latency numbers are committed yet. To generate reproducible results with a recorded runner specification, trigger the manual `workflow_dispatch` **Benchmark** workflow ([`.github/workflows/benchmark.yml`](.github/workflows/benchmark.yml)) or see [`benchmarks/README.md`](benchmarks/README.md) to run the zero-dependency harness locally for exploration.
+- **Step-by-step diagrams:** [docs/walkthrough.md](docs/walkthrough.md) traces `{"a", "bc", "def"}`, `{"he", "she", "hers", "his"}`, and `{"abcd", "bc"}` with Mermaid diagrams.
+- **Browser trie & failure-link stepper (`web/`):** Zero-dependency interactive visualizer (`node --test web/test/*.test.mjs` to test, `node web/scripts/build.mjs` to build `dist/`; manual deploy via [`.github/workflows/pages.yml`](.github/workflows/pages.yml), not currently hosted).
+- **Benchmarks (`benchmarks/`):** Zero-dependency harness comparing DFA scan against `String.indexOf` across `10, 100, 1000` keywords. No official numbers are committed yet; run [`.github/workflows/benchmark.yml`](.github/workflows/benchmark.yml) (`workflow_dispatch`) or see [`benchmarks/README.md`](benchmarks/README.md) for local exploratory runs.
 
 ## Public API
 
-### `KeywordSearch`
-
-| Member | Behavior |
+| Class | Methods and Semantics |
 | --- | --- |
-| `KeywordSearch()` | `characterRange = 256`, `caseSensitive = false` (`Locale.ROOT`). |
-| `KeywordSearch(int characterRange)` | Valid `characterRange` in `[1, 65536]`, `caseSensitive = false`. |
-| `KeywordSearch(boolean caseSensitive)` | `characterRange = 256`, explicit case sensitivity. |
-| `KeywordSearch(int characterRange, boolean caseSensitive)` | Explicit `characterRange` in `[1, 65536]` and case sensitivity. |
-| `void addAll(CharSequence[] stringArray)` | Builds a fresh automaton and atomically replaces the active keyword set. Rejects `null` arrays or elements with `NullPointerException`; leaves the previous set intact if an exception is thrown. |
-| `void addAll(Collection<? extends CharSequence> stringCollection)` | Same replacement semantics for collections. |
-| `boolean contains(String str)` | Returns `false` if `str` is `null` or before `addAll` is called; otherwise returns `true` if any active keyword appears as a substring. |
+| `KeywordSearch` | Constructors `()`, `(int characterRange)`, `(boolean caseSensitive)`, `(int characterRange, boolean caseSensitive)` (valid range `[1, 65536]`). `addAll(CharSequence[])` / `addAll(Collection<? extends CharSequence>)` rebuilds and atomically swaps the active set (empty clears matches; exceptions preserve the previous set). `contains(String)` returns `false` on `null` or before `addAll`. |
+| `AhoCorasickAutomaton` | Constructors `()`, `(int characterRange)`. Lifecycle `init()` -> `add(CharSequence \| CharSequence[])` -> `build()` (idempotent no-op once built) -> `contains(CharSequence)` -> `clear()`. Out-of-order calls throw `IllegalStateException`; `add` rejects `null` (`NPE`) or `char >= characterRange` (`IAE`). |
 
-### `AhoCorasickAutomaton`
+## Releases and `0.0.1` Contract Changes
 
-| Member | Behavior |
-| --- | --- |
-| `AhoCorasickAutomaton()` | Defaults to `characterRange = 256` (`[0, 256)`). |
-| `AhoCorasickAutomaton(int characterRange)` | Valid `characterRange` in `[1, 65536]` (`IllegalArgumentException` otherwise). |
-| `void init()` | Initializes a fresh empty trie, discarding any previously built automaton. |
-| `void add(CharSequence charSequence)` | Inserts one keyword. Rejects `null` (`NullPointerException`), `char >= characterRange` (`IllegalArgumentException`, no partial nodes inserted), or invalid lifecycle state (`IllegalStateException`). |
-| `void add(CharSequence[] stringArray)` | Inserts all keywords in order with the same validation and lifecycle guards. |
-| `void build()` | Compiles failure links and full DFA transitions via BFS. Safe no-op if already built; throws `IllegalStateException` before `init()` or after `clear()`. |
-| `boolean contains(CharSequence charSequence)` | Returns `false` for `null`. Throws `IllegalStateException` for non-null input when not built. Resets to root on `char >= characterRange`. |
-| `void clear()` | Discards the trie and compiled DFA, returning to the uninitialized state. |
+- **`0.2.0` (`pom.xml`):** Java 11 bytecode, zero runtime dependencies; pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml) to publish verified JAR, sources, Javadoc, and `SHA256SUMS.txt` on GitHub Releases.
+- **Legacy Maven Central (`0.0.1`, Jan 2017):** [`com.zhixiangli:keyword-search:0.0.1`](https://central.sonatype.com/artifact/com.zhixiangli/keyword-search/0.0.1) targets Java 8 with a `guava:21.0` runtime dependency and predates these fixes. Because `zhixiangli.com` is no longer held, any future optional Maven Central upload would use `io.github.zhixiangli`.
+- **Changes vs. `0.0.1`:** `MobileDetect` moved out of the JAR into `examples/`; `KeywordSearch.contains(null)` and pre-`addAll` return `false` instead of throwing; `Locale.ROOT` lowercasing applies symmetrically; `AhoCorasickAutomaton.contains` resets on `char >= characterRange` instead of throwing; invalid lifecycle calls throw `IllegalStateException`; repeated `build()` is a safe no-op; `""` matches every non-null string; `characterRange` is validated in constructors.
 
-## Releases & Maven Central (`0.0.1`)
+## Limitations
 
-- **Legacy Maven Central artifact (`0.0.1`):** [`com.zhixiangli:keyword-search:0.0.1`](https://central.sonatype.com/artifact/com.zhixiangli/keyword-search/0.0.1) was published in January 2017. It targets Java 8, depends on `com.google.guava:guava:21.0` at runtime, and predates the fixes in this repository.
-- **Educational `0.2.0` GitHub Release:** `pom.xml` sets `<version>0.2.0</version>` and targets Java 11 bytecode (major version `55`) with zero runtime dependencies. Pushing a matching `v*` tag (such as `v0.2.0`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml) to verify tag/version parity, zero runtime dependencies, Java 11 bytecode, and attach the JAR, sources JAR, Javadoc JAR, and `SHA256SUMS.txt` to a GitHub Release. A `1.0.0` production release is not planned.
-- **Future optional Maven Central releases:** The `zhixiangli.com` domain is no longer held, so no further releases will be published under `com.zhixiangli`. Publishing to Maven Central is optional for this educational repository; if a new release is published there, it will use **`io.github.zhixiangli`** (`io.github.zhixiangli:keyword-search`).
+- **Full Unicode / CJK dictionaries:** Dense `TrieNode[65536]` arrays consume ~262 MB per 1,000 nodes, and characters above `U+FFFF` are scanned as UTF-16 surrogate pairs.
+- **Boolean `contains` only:** No `findAll`, match offsets, overlap filtering, attached payloads, or serialization.
+- **Whole-set rebuilds:** `KeywordSearch.addAll(...)` replaces the full keyword set rather than adding/removing single keywords incrementally.
+- **Single-keyword lookups:** Standard `String.contains` avoids automaton setup overhead when searching for one literal string.
 
-### Intentional Contract Changes vs. `0.0.1`
+## Links and License
 
-- `com.zhixiangli.keywordsearch.examples.MobileDetect` moved out of the library JAR (`src/main/java`) into standalone [`examples/MobileDetect.java`](examples/MobileDetect.java).
-
-- `KeywordSearch.contains(null)` returns `false` instead of throwing `NullPointerException` (and `contains` before `addAll` also returns `false`).
-- `KeywordSearch` applies `Locale.ROOT` lowercasing symmetrically to both keywords and input text when case-insensitive, and adds `caseSensitive` constructors.
-- `AhoCorasickAutomaton.contains(...)` resets to the root state on `char >= characterRange` instead of throwing `IllegalArgumentException`.
-- Out-of-order `add`, `build`, or non-null `contains` calls throw `IllegalStateException` instead of `NullPointerException`. Calling `build()` more than once is a safe no-op instead of looping indefinitely.
-- Adding the empty keyword `""` matches every non-null `CharSequence` (including `""`).
-- `characterRange` is validated eagerly in constructors to be within `[1, 65536]`.
-
-## When NOT to Use
-
-- **Full Unicode or CJK keyword sets:** Dense `TrieNode[characterRange]` arrays grow linearly with `characterRange` on every node. Setting `characterRange = 65536` for CJK or broad Unicode dictionaries uses far more memory than a double-array or map-based trie, and characters above `U+FFFF` are treated as UTF-16 surrogate pairs.
-- **Match-offset extraction, `findAll`, or replacements:** This library only returns a `boolean` via `contains(...)`. It does not currently provide `findAll`, matched substrings, `(start, end)` offsets, overlap filtering, whole-word matching, or string replacement.
-- **Production payloads or persistence:** Keywords cannot be mapped to attached payload values, and compiled automatons cannot be serialized to disk.
-- **Incremental keyword updates:** A compiled `AhoCorasickAutomaton` is immutable. `KeywordSearch.addAll(...)` rebuilds and swaps the entire keyword set rather than adding or removing individual keywords.
-- **Single-keyword checks:** If you only search for one literal substring, standard `String.contains` avoids building an automaton altogether.
-
-## FAQ
-
-### Why compile to a full DFA instead of following failure links during search?
-
-During `build()`, missing transitions are prefilled from `current.fail.next[i]` and suffix-match flags are folded into `isEnd`. That removes the failure-link loop from `contains(...)`, leaving one array lookup and one boolean check per character. The tradeoff is `O(sum(|pattern|) * |Σ|)` build time and memory instead of sparse trie storage.
-
-### What happens if the input text contains Unicode characters outside `[0, characterRange)`?
-
-`contains(...)` does not throw. Because no inserted keyword can contain a code unit `>= characterRange`, any match in progress cannot continue across that character, so the automaton resets to the root state and keeps scanning (for example, `"a中文his"` still matches `"his"`). Passing an out-of-range character to `add(...)` or `addAll(...)` throws `IllegalArgumentException`.
-
-### Is case-insensitive matching affected by the JVM default locale?
-
-No. When `caseSensitive` is `false` (the default on `KeywordSearch`), both keywords and queried strings are lowercased with `Locale.ROOT`, avoiding locale-specific differences such as Turkish dotted/dotless `I`. Use `new KeywordSearch(true)` or `AhoCorasickAutomaton` directly for exact case-sensitive matching.
-
-### Is `keyword-search` thread-safe?
-
-Concurrent reads are safe once built. `AhoCorasickAutomaton.build()` publishes the immutable DFA through a `volatile` field, so multiple threads may call `contains(...)` concurrently while mutation methods (`init`, `add`, `build`, `clear`) require external synchronization. `KeywordSearch.addAll(...)` builds into a fresh automaton and swaps a `volatile` reference, so concurrent `contains(...)` calls see either the previous or the new keyword set.
-
-### Does calling `KeywordSearch.addAll(...)` append keywords, and what about `""`?
-
-No. Every `addAll(...)` call replaces the entire active keyword set; passing an empty array or collection clears all active matches, and a failed `addAll(...)` leaves the previous set intact. If `""` is inserted as a keyword, `contains(...)` returns `true` for every non-null string (including `""`) and `false` for `null`.
-
-## Repository Layout
-
-- [`src/main/java/com/zhixiangli/keywordsearch/AhoCorasickAutomaton.java`](src/main/java/com/zhixiangli/keywordsearch/AhoCorasickAutomaton.java) — dense-table Aho-Corasick DFA (228 lines)
-- [`src/main/java/com/zhixiangli/keywordsearch/KeywordSearch.java`](src/main/java/com/zhixiangli/keywordsearch/KeywordSearch.java) — case-folding wrapper with atomic swaps (108 lines)
-- `src/test/java/com/zhixiangli/keywordsearch/` — deterministic JUnit 4 unit tests (`AhoCorasickAutomatonTest`, `KeywordSearchTest`)
-- [`docs/walkthrough.md`](docs/walkthrough.md) — step-by-step Mermaid trie and failure-link walkthrough with worked traces
-- [`examples/MobileDetect.java`](examples/MobileDetect.java) — standalone User-Agent example (with `MobileDetectTest.java`), excluded from the library JAR
-- [`benchmarks/`](benchmarks/README.md) — reproducible zero-dependency benchmark harness and self-checks, paired with [`.github/workflows/benchmark.yml`](.github/workflows/benchmark.yml)
-
-## Links & License
-
-- Walkthrough: [docs/walkthrough.md](docs/walkthrough.md)
-- Benchmarks: [benchmarks/README.md](benchmarks/README.md)
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Related project: [zhixiangli/code-similarity](https://github.com/zhixiangli/code-similarity) — small, Apache-2.0, zero-dependency Java implementation of LCS and cosine source-code similarity
-- Legacy Maven Central artifact: [`com.zhixiangli:keyword-search:0.0.1`](https://central.sonatype.com/artifact/com.zhixiangli/keyword-search/0.0.1)
-- Author: [github.com/zhixiangli](https://github.com/zhixiangli)
-- License: [Apache-2.0](LICENSE)
+- [Walkthrough](docs/walkthrough.md) · [Benchmarks](benchmarks/README.md) · [Contributing](CONTRIBUTING.md)
+- Related zero-dependency Java repo: [zhixiangli/code-similarity](https://github.com/zhixiangli/code-similarity)
+- [Apache-2.0 License](LICENSE) · [More projects by @zhixiangli](https://github.com/zhixiangli)
